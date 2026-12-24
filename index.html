@@ -202,6 +202,7 @@ input{outline:none}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
+<script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
 <body>
 <div class="page">
@@ -387,18 +388,150 @@ input{outline:none}
     return {people:[m,a,k,mo,o,ta,h],entries:E,reminders:[],sort:"new"};
   }
 
+  var hadLocal=false;
   var state=(function(){
     try{var r=JSON.parse(localStorage.getItem(KEY));
       if(r&&Array.isArray(r.people)&&Array.isArray(r.entries)){
         if(!Array.isArray(r.reminders))r.reminders=[];
         if(!r.sort)r.sort="new";
         r.people.forEach(function(p){if(!Array.isArray(p.contacts))p.contacts=[]});
+        hadLocal=true;
         return r;
       }
     }catch(e){}
     return seed();
   })();
-  function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+  state.origin = hadLocal ? "user" : "seed";
+  function save(){
+    state.origin="user";
+    try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+    scheduleSync();
+  }
+
+  /* ---------- server sync (Supabase) ---------- */
+  var SB_URL="https://tagvcnfbjbcamjlipknf.supabase.co";
+  var SB_KEY="sb_publishable_iTj8LNHqg42AuuqfDS6obQ_ogiXJA85";
+  var sb=null;
+  try{
+    if(window.supabase&&window.supabase.createClient){
+      sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+    }
+  }catch(e){sb=null}
+  var syncTimer=null,syncing=false,syncAgain=false,sbWaiters=[],sbPolled=false;
+
+  function makeClient(){
+    try{
+      if(window.supabase&&window.supabase.createClient){
+        sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+      }
+    }catch(e){sb=null}
+    return sb;
+  }
+  function withSb(cb){
+    if(sb)return cb(sb);
+    if(makeClient())return cb(sb);
+    sbWaiters.push(cb);
+    if(sbPolled)return;
+    sbPolled=true;
+    var tries=0;
+    var t=setInterval(function(){
+      if(makeClient()||tries++>60){
+        clearInterval(t);
+        var list=sbWaiters;sbWaiters=[];
+        list.forEach(function(f){try{f(sb)}catch(e){}});
+      }
+    },120);
+  }
+
+  function scheduleSync(){
+    if(syncTimer)clearTimeout(syncTimer);
+    syncTimer=setTimeout(function(){syncTimer=null;withSb(function(){syncAll()})},700);
+  }
+
+  function peopleRows(){
+    return state.people.map(function(p){
+      return {id:p.id,name:p.name,contacts:p.contacts||[],created_at:p.createdAt||null,settled_at:p.settledAt||null};
+    });
+  }
+  function entryRows(){
+    return state.entries.map(function(e){
+      return {id:e.id,person_id:e.pid,type:e.type,amount:e.amount,entry_date:e.date,created_at:e.ts||null};
+    });
+  }
+  function reminderRows(){
+    return state.reminders.map(function(r){
+      return {id:r.id,person_id:r.pid,amount:(r.amount==null?null:r.amount),created_at:r.ts||null,cleared_at:r.clearedAt||null};
+    });
+  }
+
+  async function prune(table,keep){
+    var r=await sb.from(table).select("id");
+    if(r.error)throw r.error;
+    var gone=(r.data||[]).map(function(x){return x.id}).filter(function(id){return keep.indexOf(id)<0});
+    if(gone.length){
+      var d=await sb.from(table).delete().in("id",gone);
+      if(d.error)throw d.error;
+    }
+  }
+
+  async function syncAll(){
+    if(!sb)return false;
+    if(syncing){syncAgain=true;return false}
+    syncing=true;
+    var ok=false;
+    try{
+      var P=peopleRows(),E=entryRows(),R=reminderRows();
+      if(P.length){var r1=await sb.from("people").upsert(P);if(r1.error)throw r1.error}
+      if(E.length){var r2=await sb.from("entries").upsert(E);if(r2.error)throw r2.error}
+      if(R.length){var r3=await sb.from("reminders").upsert(R);if(r3.error)throw r3.error}
+      await prune("people",P.map(function(x){return x.id}));
+      await prune("entries",E.map(function(x){return x.id}));
+      await prune("reminders",R.map(function(x){return x.id}));
+      await sb.from("app_meta").upsert({k:"migrated",v:{at:Date.now()}});
+      ok=true;
+    }catch(e){ok=false}
+    syncing=false;
+    if(syncAgain){syncAgain=false;scheduleSync()}
+    return ok;
+  }
+
+  function applyRemote(people,entries,reminders){
+    var nameOf={};
+    var ps=people.map(function(p){
+      nameOf[p.id]=p.name;
+      return {id:p.id,name:p.name,contacts:Array.isArray(p.contacts)?p.contacts:[],createdAt:p.created_at||0,settledAt:p.settled_at||null};
+    });
+    var es=entries.map(function(e){
+      return {id:e.id,pid:e.person_id,type:e.type,amount:+e.amount||0,date:e.entry_date,ts:e.created_at||0};
+    });
+    var rs=reminders.map(function(r){
+      return {id:r.id,pid:r.person_id,name:nameOf[r.person_id]||"",amount:(r.amount==null?null:+r.amount),ts:r.created_at||0,clearedAt:r.cleared_at||null};
+    });
+    state.people=ps;state.entries=es;state.reminders=rs;
+    if(!state.sort)state.sort="new";
+    state.origin="server";
+  }
+
+  async function pull(){
+    if(!sb)return false;
+    try{
+      var res=await Promise.all([
+        sb.from("people").select("*"),
+        sb.from("entries").select("*"),
+        sb.from("reminders").select("*")
+      ]);
+      for(var i=0;i<res.length;i++){if(res[i].error)throw res[i].error}
+      var people=res[0].data||[],entries=res[1].data||[],reminders=res[2].data||[];
+      if(!people.length&&state.people.length&&state.origin!=="seed"){
+        await syncAll();
+      }else if(people.length){
+        applyRemote(people,entries,reminders);
+        try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+        render();
+      }
+      return true;
+    }catch(e){return false}
+  }
 
   function entriesOf(id){return state.entries.filter(function(e){return e.pid===id}).sort(function(x,y){return (x.date||"").localeCompare(y.date||"")||(x.ts||0)-(y.ts||0)})}
   function owedOf(id){var v=0;state.entries.forEach(function(e){if(e.pid===id)v+=(e.type==="payment"?-e.amount:e.amount)});return Math.round(v*100)/100}
@@ -804,6 +937,9 @@ input{outline:none}
 
   render();
   if(pendingReminders().length)setTimeout(openReminders,500);
+  withSb(function(){pull()});
+  window.addEventListener("online",function(){withSb(function(){pull()})});
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)withSb(function(){pull()})});
 })();
 </script>
 </body>
