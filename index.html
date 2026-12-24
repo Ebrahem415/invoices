@@ -230,6 +230,22 @@ body.sheeted .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
 .ent .undo{flex:0 0 auto;font-family:"Cairo",sans-serif;font-size:11.5px;font-weight:700;color:var(--ink2);border:1px solid var(--line);padding:6px 9px;border-radius:8px}
 .ent .undo:active{background:var(--paper2)}
 .settled-details{padding:2px 0 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.shead{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:2px 0 12px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.shead .slbl{display:block;font-family:"Cairo",sans-serif;font-size:11.5px;font-weight:600;color:var(--ink3);margin-bottom:2px}
+.shead .sbig{font-size:27px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.shead .sbig i{font-size:12px;font-style:normal;font-family:"Cairo",sans-serif;font-weight:600;color:var(--ink3);margin-inline-start:4px}
+.shead .scount{font-family:"Cairo",sans-serif;font-size:12px;font-weight:700;color:var(--ink2);white-space:nowrap}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:start;padding:11px 0;border-bottom:1px dotted var(--dot)}
+.pnote{margin:10px 0 0;padding:9px 11px;border:1px solid rgba(47,107,79,.35);background:rgba(47,107,79,.06);border-radius:10px;font-family:"Cairo",sans-serif;font-size:12.5px;font-weight:600;color:var(--ok);line-height:1.6}
+.srow{cursor:pointer}
+.srow .mini{flex:0 0 auto}
+.srow:active{opacity:.6}
+.srow .srow-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.srow .nm{font-size:19px;font-weight:700;line-height:1.3}
+.srow .sub{font-family:"Cairo",sans-serif;font-size:12px;color:var(--ink3);font-weight:600}
+.srow .srow-amt{white-space:nowrap;font-variant-numeric:tabular-nums}
+.srow .srow-amt b{font-size:18px;font-weight:700}
+.srow .srow-amt i{font-size:11px;color:var(--ink3);font-style:normal;font-family:"Cairo",sans-serif;font-weight:600;margin-inline-start:3px}
 .settled-details .ent{border-bottom:1px dotted var(--dot)}
 
 /* contacts */
@@ -369,6 +385,7 @@ body.sheeted .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
       <h3 class="pname" id="pName">—</h3>
       <div class="pamt"><b id="pAmount">0</b><span>ج.م متبقي</span></div>
       <div class="pmeta" id="pMeta"></div>
+      <div class="pnote hidden" id="pNote"></div>
     </div>
     <button class="x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
   </div>
@@ -457,7 +474,7 @@ body.sheeted .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
   <div class="sheet-head">
     <div>
       <h3>المسدَّدين</h3>
-      <p class="desc">اللي خلصوا حسابهم. تقدر ترجّع أي حد.</p>
+      <p class="desc">اللي خلصوا حسابهم. افتح أي حد تشوف حركته وكشف حسابه.</p>
     </div>
     <button class="x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
   </div>
@@ -762,21 +779,26 @@ body.sheeted .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
 
   function render(){
     var q=($("#q").value||"").trim();
-    var act=sortList(state.people.filter(function(p){return matchQ(p,q)}));
+    var act=sortList(active().filter(function(p){return matchQ(p,q)}));
     var all=active(), st=settled();
     countUp(total());
     var shown=act.reduce(function(s,p){return s+owedOf(p.id)},0);
     $("#footTotal").textContent=fmt(q?shown:total())+" ج.م";
     $("#totalSub").textContent = all.length? ("على "+all.length+" أشخاص") : "مفيش حد عليه فلوس";
     $("#empty").classList.toggle("hidden", act.length>0);
+    if(!act.length){
+      $("#empty").innerHTML = (st.length&&!q)
+        ? '<b>كل الناس مسدّدين</b>هتلاقيهم في صفحة «المسدّين».'
+        : '<b>مفيش حد عليك فلوس</b>اضغط «سطر جديد» واكتب الاسم والمبلغ.';
+    }
     $("#settledBtn").textContent="المسدَّدين"+(st.length?(" ("+st.length+")"):"");
     $("#settledBtn").classList.toggle("hidden", st.length===0);
     Array.prototype.forEach.call($("#sorts").children,function(b){b.classList.toggle("on",b.getAttribute("data-sort")===state.sort)});
 
     $("#list").innerHTML = act.map(function(p,i){
-      var line=lastLine(p), due=dueDate(p), ow=owedOf(p.id), paid=ow<=0.001;
-      return '<button class="led'+(paid?' paid':'')+'" data-id="'+p.id+'" style="--i:'+i+'">'+
-        '<span><span class="nm">'+esc(p.name)+(paid?'<i class="paidtag">مسدد</i>':'')+'</span>'+(line?'<span class="pay">'+esc(line)+'</span>':'')+'</span>'+
+      var line=lastLine(p), due=dueDate(p), ow=owedOf(p.id);
+      return '<button class="led" data-id="'+p.id+'" style="--i:'+i+'">'+
+        '<span><span class="nm">'+esc(p.name)+'</span>'+(line?'<span class="pay">'+esc(line)+'</span>':'')+'</span>'+
         '<span class="dt">'+esc(due?dShort(due):"—")+'</span>'+
         '<span class="am">'+fmt(ow)+'<i>ج.م</i></span></button>';
     }).join("");
@@ -941,18 +963,17 @@ body.sheeted .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
 
   /* person */
   var currentId=null;
-  function openPerson(id){
-    var p=state.people.find(function(x){return x.id===id}); if(!p)return;
-    currentId=id;
+  function paintPerson(p,moving){
+    currentId=p.id;
     $("#pName").textContent=p.name;
-    $("#pAmount").textContent=fmt(owedOf(id));
+    $("#pAmount").textContent=fmt(owedOf(p.id));
     var bits=[];
-    if(paidOf(id)>0)bits.push("دفع "+fmt(paidOf(id))+" من "+fmt(chargedOf(id))+" ج.م");
-    else bits.push("المبلغ "+fmt(chargedOf(id))+" ج.م");
+    if(paidOf(p.id)>0)bits.push("دفع "+fmt(paidOf(p.id))+" من "+fmt(chargedOf(p.id))+" ج.م");
+    else bits.push("المبلغ "+fmt(chargedOf(p.id))+" ج.م");
     var due=dueDate(p); if(due)bits.push("مستحق من "+dFull(due));
     $("#pMeta").textContent=bits.join(" · ");
 
-    var es=entriesOf(id).slice().reverse();
+    var es=entriesOf(p.id).slice().reverse();
     $("#pPays").innerHTML = es.length ? es.map(function(e){
       var pay=e.type==="payment";
       return '<div class="ent"><span class="l"><b>'+fmt(e.amount)+' ج.م</b> <span class="d">'+(pay?"دفعة وصلت":"مبلغ مستحق")+' · '+esc(dFull(e.date))+'</span></span>'+
@@ -964,22 +985,31 @@ body.sheeted .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
 
     renderContacts(p);
     paintReminderFields();
+
+    var note=$("#pNote");
+    if(note){
+      if(owedOf(p.id)<=0.001){
+        note.textContent = moving
+          ? "خلّص كل اللي عليه — هيروح على المسدّين لما تقفل الشيت."
+          : "خلّص كل اللي عليه — موجود في المسدّين.";
+        note.classList.remove("hidden");
+      }else{
+        note.textContent="";
+        note.classList.add("hidden");
+      }
+    }
+  }
+
+  function openPerson(id){
+    var p=state.people.find(function(x){return x.id===id}); if(!p)return;
+    paintPerson(p,false);
     $("#inMove").value="";$("#inMoveDate").value=today();$("#fMove").classList.remove("err");
     paintDate("#inMoveDateBtn","#inMoveDateTxt","#inMoveDate");
     $("#inContact").value="";$("#inContactLbl").value="";
     openSheet("#personSheet");
   }
 
-  function contactRow(c,i){
-    return '<div class="cr" data-row="'+i+'">'+
-      '<div class="cr-top"><span class="cr-val">'+esc(c.value)+'</span><span class="cr-lbl">'+esc(c.label||"رقم")+'</span></div>'+
-      '<div class="cr-acts">'+
-        '<button class="mini" data-wa="'+i+'">واتساب</button>'+
-        '<button class="mini" data-copy="'+i+'">نسخ</button>'+
-        '<button class="mini" data-edit="'+i+'">تعديل</button>'+
-        '<button class="mini del" data-del="'+i+'">حذف</button>'+
-      '</div></div>';
-  }
+
   function renderContacts(p){
     var cs=p.contacts||[];
     $("#pContacts").innerHTML = cs.length ? cs.map(contactRow).join("") : '<div class="none">لسه مفيش أرقام.</div>';
@@ -1108,8 +1138,14 @@ body.sheeted .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
         var idx=state.entries.indexOf(e), copy=JSON.parse(JSON.stringify(e));
         state.entries.splice(idx,1);
         if(p){p.settledAt=(owedOf(p.id)<=0.001)?(p.settledAt||today()):null}
-        save();render();openPerson(e.pid);
-        toast("اتشالت الحركة","رجّع",function(){state.entries.splice(idx,0,copy);save();render();openPerson(e.pid)});
+        save();render();
+        if(p&&$("#personSheet").classList.contains("on"))paintPerson(p,owedOf(p.id)<=0.001);
+        else openPerson(e.pid);
+        toast("اتشالت الحركة","رجّع",function(){
+          state.entries.splice(idx,0,copy);save();render();
+          if(p&&$("#personSheet").classList.contains("on"))paintPerson(p,false);
+          else openPerson(e.pid);
+        });
       }
     });
   }
@@ -1119,16 +1155,22 @@ body.sheeted .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
     if(!(v>0)){$("#fMove").classList.add("err");return}
     var p=state.people.find(function(x){return x.id===currentId}); if(!p)return;
     if(type==="payment")v=Math.min(v,owedOf(p.id));
-    if(!(v>0)){closeSheets();return}
+    if(!(v>0)){toast("مفيش مبلغ عليه");return}
     var entry={id:uid(),pid:p.id,type:type,amount:Math.round(v*100)/100,date:$("#inMoveDate").value||today(),ts:Date.now()};
     state.entries.push(entry);
     p.settledAt = owedOf(p.id)<=0.001 ? entry.date : null;
     clearRemindersFor(p.id);
-    save();closeSheets();render();
-    toast((type==="payment"?"سجّلت دفعة ":"زوّدت ")+fmt(v)+" ج.م لـ"+firstWord(p.name),"رجّع",function(){
+    save();render();
+    var bal=owedOf(p.id), zeroed=bal<=0.001;
+    if($("#personSheet").classList.contains("on")){
+      paintPerson(p,zeroed);
+      $("#inMove").value="";$("#fMove").classList.remove("err");
+    }
+    toast((type==="payment"?"سجّلت دفعة ":"زوّدت ")+fmt(v)+" ج.م · الباقي عليه "+fmt(bal)+" ج.م","رجّع",function(){
       state.entries=state.entries.filter(function(x){return x.id!==entry.id});
       p.settledAt=owedOf(p.id)<=0.001?(p.settledAt||null):null;
       save();render();
+      if($("#personSheet").classList.contains("on"))paintPerson(p,false);
     });
   }
   $("#payBtn").onclick=function(){record("payment")};
@@ -1232,37 +1274,63 @@ body.sheeted .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
   $("#remBannerBtn").onclick=openReminders;
 
   /* settled */
+  function settledDate(p){
+    if(p.settledAt)return p.settledAt;
+    var pays=entriesOf(p.id).filter(function(e){return e.type==="payment"});
+    return pays.length?pays[pays.length-1].date:"";
+  }
   $("#settledBtn").onclick=function(){
     var q="";
     function draw(){
-      var st=sortList(settled().filter(function(p){return matchQ(p,q)}));
-      $("#settledList").innerHTML =
-        '<div class="search" style="margin:0 0 6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'+
-        '<input id="qSettled" type="search" placeholder="دوّر في المسدَّدين" value="'+esc(q)+'"></div>'+
-        (st.length?st.map(function(p){
-          var es=entriesOf(p.id);
-          var pays=es.filter(function(e){return e.type==="payment"});
-          var sdate=p.settledAt||(pays.length?pays[pays.length-1].date:"");
-          return '<div class="wr" data-s="'+p.id+'"><span><span class="n">'+esc(p.name)+'</span><br>'+
-            '<span class="a">'+fmt(chargedOf(p.id))+' ج.م'+(sdate?(' · خلّص '+dFull(sdate)):'')+'</span></span>'+
-            '<button class="mini" data-back="'+p.id+'">رجّعه</button></div>'+
-            '<div class="settled-details" id="sd-'+p.id+'">'+(es.length?es.map(function(e){
-              return '<div class="ent"><span class="l"><b>'+fmt(e.amount)+' ج.م</b> <span class="d">'+(e.type==="payment"?"دفعة وصلت":"مبلغ مستحق")+' · '+esc(dFull(e.date))+'</span></span></div>';
-            }).join(""):'<div class="none">مفيش حركة.</div>')+'</div>';
-        }).join(""):'<div class="pays"><div class="none">مفيش حد مسدَّد.</div></div>');
+      var all=settled();
+      var collected=all.reduce(function(s,p){return s+paidOf(p.id)},0);
+      var st=sortList(all.filter(function(p){return matchQ(p,q)}));
+      var head='<div class="shead"><div class="shead-l"><span class="slbl">اتحصّل منهم</span>'+
+        '<b class="sbig">'+fmt(collected)+'<i>ج.م</i></b></div>'+
+        '<span class="scount">'+all.length+(all.length===1?" شخص":" أشخاص")+'</span></div>'+
+        '<div class="search" style="margin:0 0 8px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'+
+        '<input id="qSettled" type="search" placeholder="دوّر في المسدّين" value="'+esc(q)+'"></div>';
+      $("#settledList").innerHTML = head + (st.length?st.map(function(p,i){
+        var sd=settledDate(p);
+        return '<div class="srow" data-id="'+p.id+'" style="--i:'+i+'">'+
+          '<span class="srow-main"><span class="nm">'+esc(p.name)+'</span>'+
+          '<span class="sub">'+(sd?('خلّص '+dShort(sd)):'مسدّد')+'</span></span>'+
+          '<span class="srow-amt"><b>'+fmt(paidOf(p.id))+'</b><i>ج.م</i></span>'+
+          '<button class="mini" data-back="'+p.id+'">رجّعه</button></div>';
+      }).join(""):'<div class="pays"><div class="none">'+(q?"مفيش حد بالاسم ده.":"مفيش حد مسدّد.")+'</div></div>');
       var inp=$("#qSettled");
       if(inp){inp.oninput=function(){q=inp.value;var pos=inp.selectionStart;draw();var i2=$("#qSettled");i2.focus();try{i2.setSelectionRange(pos,pos)}catch(e){}}}
+      Array.prototype.forEach.call($("#settledList").querySelectorAll(".srow[data-id]"),function(row){
+        row.onclick=function(){
+          var id=row.getAttribute("data-id");
+          closeSheets();
+          setTimeout(function(){openPerson(id)},170);
+        };
+      });
       Array.prototype.forEach.call($("#settledList").querySelectorAll("[data-back]"),function(b){
         b.onclick=function(ev){
           ev.stopPropagation();
-          var p=state.people.find(function(x){return x.id===b.getAttribute("data-back")});
-          var removed=state.entries.filter(function(e){return e.pid===p.id&&e.type==="payment"});
-          state.entries=state.entries.filter(function(e){return !(e.pid===p.id&&e.type==="payment")});
-          p.settledAt=null;save();render();draw();toast("رجع للدفتر");
+          var p=state.people.find(function(x){return x.id===b.getAttribute("data-back")}); if(!p)return;
+          var pays=entriesOf(p.id).filter(function(e){return e.type==="payment"});
+          var last=pays[pays.length-1];
+          if(!last){closeSheets();setTimeout(function(){openPerson(p.id)},170);return}
+          askConfirm({
+            title:"ترجّع "+p.name+" للدفتر؟",
+            desc:"هتشيل آخر دفعة: "+fmt(last.amount)+" ج.م · "+dFull(last.date)+". هيرجع عليه "+fmt(last.amount)+" ج.م في القائمة.",
+            yes:"رجّعه",
+            onYes:function(){
+              var idx=state.entries.indexOf(last), copy=JSON.parse(JSON.stringify(last));
+              state.entries.splice(idx,1);
+              p.settledAt=null;
+              save();render();draw();
+              toast("رجع "+firstWord(p.name)+" للدفتر","تراجع",function(){
+                state.entries.splice(idx,0,copy);
+                p.settledAt=copy.date;
+                save();render();draw();
+              });
+            }
+          });
         };
-      });
-      Array.prototype.forEach.call($("#settledList").querySelectorAll(".wr[data-s]"),function(row){
-        row.onclick=function(){var d=$("#sd-"+row.getAttribute("data-s"));if(d)d.classList.toggle("on")};
       });
     }
     draw();
