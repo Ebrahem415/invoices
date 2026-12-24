@@ -81,7 +81,7 @@ input{outline:none}
   max-height:calc(92dvh - var(--kb,0px));overflow:hidden;overscroll-behavior:contain;
   display:flex;flex-direction:column}
 .sheet.on{transform:none;visibility:visible}
-.sheet-body{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:12px}
+.sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:12px}
 .sheet-foot{flex:0 0 auto;background:var(--card);border-top:1px solid rgba(185,174,149,.4);
   padding:10px 0 calc(12px + env(safe-area-inset-bottom));box-shadow:0 -12px 24px -20px rgba(40,35,25,.7)}
 .sheet-foot .btn{margin:0}
@@ -151,9 +151,10 @@ input{outline:none}
 .toast{position:fixed;inset-inline:0;bottom:calc(24px + env(safe-area-inset-bottom));display:flex;justify-content:center;z-index:80;pointer-events:none;padding:0 20px}
 .toast .inner{display:flex;align-items:center;gap:12px;background:var(--ink);color:#fdf9ee;padding:12px 16px;border-radius:12px;
   font-family:"Cairo",sans-serif;font-size:13px;font-weight:600;box-shadow:0 14px 30px -14px rgba(0,0,0,.6);
-  transform:translateY(14px);opacity:0;transition:transform .28s,opacity .28s;pointer-events:auto;max-width:100%}
+  transform:translateY(14px);opacity:0;transition:transform .28s,opacity .28s;pointer-events:none;max-width:100%}
+body.sheeted .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
 .toast.on .inner{transform:none;opacity:1}
-.toast button{color:#e9c98b;font-weight:700;font-size:12.5px;padding:2px 4px}
+.toast button{color:#e9c98b;font-weight:700;font-size:12.5px;padding:2px 4px;pointer-events:auto}
 .hidden{display:none!important}
 
 
@@ -184,8 +185,14 @@ input{outline:none}
 
 /* contacts */
 .contacts{margin-top:2px}
-.cr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dotted var(--dot);font-family:"Cairo",sans-serif;font-size:13px;font-weight:600}
-.cr .del{font-family:"Cairo",sans-serif;font-size:11.5px;font-weight:700;color:var(--ink3);margin-inline-start:8px}
+.cr{display:flex;flex-direction:column;gap:7px;padding:10px 0;border-bottom:1px dotted var(--dot);font-family:"Cairo",sans-serif}
+.cr-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.cr-val{font-family:"Cairo",sans-serif;font-size:13.5px;font-weight:700;color:var(--ink);direction:ltr;unicode-bidi:plaintext;text-align:start}
+.cr-lbl{font-family:"Cairo",sans-serif;font-size:11.5px;font-weight:700;color:var(--ink3);background:var(--paper2);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.cr-acts{display:flex;gap:6px;flex-wrap:wrap}
+.cr-acts .mini{font-size:11.5px;padding:5px 10px}
+.cr .del{color:var(--ink3)}
+.cr.editing{background:var(--paper2);border-radius:10px;padding:10px 8px}
 .cadd{display:flex;gap:6px;margin-top:10px}
 .cadd input{flex:1;min-width:0;height:38px;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:0 10px;font-family:"Cairo",sans-serif;font-size:13px}
 .cadd button{height:38px;padding:0 14px;border-radius:9px;border:1px solid var(--line);font-family:"Cairo",sans-serif;font-size:12.5px;font-weight:700;color:var(--ink2)}
@@ -279,12 +286,16 @@ input{outline:none}
   </div>
   <div class="field" id="fName"><label>الاسم</label><input id="inName" type="text" placeholder="مثال: أحمد سيد" autocomplete="off"></div>
   <div class="field big" id="fAmount"><label>المبلغ (ج.م)</label><input id="inAmount" type="number" inputmode="decimal" placeholder="0" min="0" step="any"></div>
-  <div class="two">
-    <div class="field"><label>مستحق من</label>
-      <button type="button" class="datebtn" id="inDateBtn"><span id="inDateTxt">يوم / شهر / سنة</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg></button>
-      <input id="inDate" type="date" class="datehid" tabindex="-1" aria-hidden="true">
-    </div>
-    <div class="field"><label>الموبايل (اختياري)</label><input id="inPhone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx"></div>
+  <div class="field"><label>مستحق من</label>
+    <button type="button" class="datebtn" id="inDateBtn"><span id="inDateTxt">يوم / شهر / سنة</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg></button>
+    <input id="inDate" type="date" class="datehid" tabindex="-1" aria-hidden="true">
+  </div>
+  <div class="sect-lbl" style="margin-top:18px">بيانات التواصل (اختياري)</div>
+  <div class="contacts" id="fContacts"></div>
+  <div class="cadd">
+    <input id="inContact2" type="text" placeholder="01xxxxxxxxx أو رقم حساب" autocomplete="off">
+    <input id="inContactLbl2" type="text" placeholder="نوعه" style="max-width:92px" autocomplete="off">
+    <button id="addContactBtn2">أضف</button>
   </div>
   </div>
   <div class="sheet-foot"><button class="btn" id="saveBtn">حفظ</button></div>
@@ -322,7 +333,7 @@ input{outline:none}
   <div class="contacts" id="pContacts"></div>
   <div class="cadd">
     <input id="inContact" type="text" placeholder="01xxxxxxxxx أو رقم حساب" autocomplete="off">
-    <input id="inContactLbl" type="text" placeholder="نوعه" style="max-width:96px" autocomplete="off">
+    <input id="inContactLbl" type="text" placeholder="نوعه" style="max-width:92px" autocomplete="off">
     <button id="addContactBtn">أضف</button>
   </div>
 
@@ -652,12 +663,13 @@ input{outline:none}
     $("#toast").classList.remove("on");
     $(sel).classList.add("on");
     $("#backdrop").classList.add("on");
+    document.body.classList.add("sheeted");
     document.body.style.overflow="hidden";
     $(sel).scrollTop=0;
   }
   function closeSheets(){
     Array.prototype.forEach.call(document.querySelectorAll(".sheet.on"),function(s){s.classList.remove("on")});
-    $("#backdrop").classList.remove("on");document.body.style.overflow="";
+    $("#backdrop").classList.remove("on");document.body.classList.remove("sheeted");document.body.style.overflow="";
   }
   $("#backdrop").onclick=closeSheets;
   /* ---- date control: styled field + real picker ---- */
@@ -726,35 +738,34 @@ input{outline:none}
   function showForm(p){
     editingId=p?p.id:null;
     $("#formTitle").textContent=p?"تعديل البيانات":"سطر جديد";
-    $("#formDesc").textContent=p?"غيّر الاسم والموبايل.":"الاسم والمبلغ، والتاريخ لو تحب.";
+    $("#formDesc").textContent=p?"غيّر الاسم وأرقام التواصل.":"الاسم والمبلغ، والتاريخ والأرقام لو تحب.";
     $("#saveBtn").textContent=p?"احفظ":"حفظ";
     $("#inName").value=p?p.name:"";
     $("#inAmount").value="";$("#inAmount").disabled=!!p;
     $("#inDate").value="";$("#inDate").disabled=!!p;
     if($("#inDateBtn"))$("#inDateBtn").disabled=!!p;
     if(window.__paintDate)paintDate("#inDateBtn","#inDateTxt","#inDate");
-    $("#inPhone").value=p?((p.contacts[0]||{}).value||""):"";
+    draftContacts = p ? (p.contacts||[]).map(function(c){return {label:c.label||"",value:c.value||""}}) : [];
+    renderDraft();
     $("#fName").classList.remove("err");$("#fAmount").classList.remove("err");
     openSheet("#formSheet");
-    setTimeout(function(){try{(p?$("#inPhone"):$("#inName")).focus()}catch(e){}},380);
+    setTimeout(function(){try{(p?$("#inContact2"):$("#inName")).focus()}catch(e){}},380);
   }
   $("#addBtn").onclick=function(){showForm(null)};
   $("#saveBtn").onclick=function(){
     var name=$("#inName").value.trim();
     if(!name){$("#fName").classList.add("err");return}
+    flushContactDraft();
     if(editingId){
       var p=state.people.find(function(x){return x.id===editingId});
       p.name=name;
-      var ph=$("#inPhone").value.trim();
-      p.contacts=p.contacts||[];
-      if(ph){if(p.contacts[0])p.contacts[0].value=ph;else p.contacts.push({label:"موبايل",value:ph})}
+      p.contacts=draftContacts.slice();
       save();closeSheets();render();toast("تم التعديل");
       return;
     }
     var amount=parseFloat($("#inAmount").value);
     if(!(amount>0)){$("#fAmount").classList.add("err");return}
-    var np={id:uid(),name:name,contacts:[],createdAt:Date.now()};
-    var ph2=$("#inPhone").value.trim(); if(ph2)np.contacts.push({label:"موبايل",value:ph2});
+    var np={id:uid(),name:name,contacts:draftContacts.slice(),createdAt:Date.now()};
     state.people.unshift(np);
     state.entries.push({id:uid(),pid:np.id,type:"charge",amount:Math.round(amount*100)/100,date:$("#inDate").value||today(),ts:Date.now()});
     save();closeSheets();render();toast("اتضاف "+firstWord(name));
@@ -790,24 +801,123 @@ input{outline:none}
     openSheet("#personSheet");
   }
 
+  function contactRow(c,i){
+    return '<div class="cr" data-row="'+i+'">'+
+      '<div class="cr-top"><span class="cr-val">'+esc(c.value)+'</span><span class="cr-lbl">'+esc(c.label||"رقم")+'</span></div>'+
+      '<div class="cr-acts">'+
+        '<button class="mini" data-wa="'+i+'">واتساب</button>'+
+        '<button class="mini" data-copy="'+i+'">نسخ</button>'+
+        '<button class="mini" data-edit="'+i+'">تعديل</button>'+
+        '<button class="mini del" data-del="'+i+'">حذف</button>'+
+      '</div></div>';
+  }
   function renderContacts(p){
     var cs=p.contacts||[];
-    $("#pContacts").innerHTML = cs.length ? cs.map(function(c,i){
-      return '<div class="cr"><span>'+esc(c.value)+'</span><span>'+esc(c.label||"")+' <button class="del" data-ci="'+i+'">حذف</button></span></div>';
-    }).join("") : '<div class="none">لسه مفيش أرقام.</div>';
-    Array.prototype.forEach.call($("#pContacts").querySelectorAll("[data-ci]"),function(b){
+    $("#pContacts").innerHTML = cs.length ? cs.map(contactRow).join("") : '<div class="none">لسه مفيش أرقام.</div>';
+    var box=$("#pContacts");
+    Array.prototype.forEach.call(box.querySelectorAll("[data-del]"),function(b){
       b.onclick=function(){
         var p2=state.people.find(function(x){return x.id===currentId});
-        p2.contacts.splice(+b.getAttribute("data-ci"),1);save();renderContacts(p2);toast("اتشال");
+        var i=+b.getAttribute("data-del");
+        var gone=p2.contacts[i];
+        p2.contacts.splice(i,1);save();renderContacts(p2);
+        toast("اتشال "+(gone&&gone.label?gone.label:"الرقم"),"رجّع",function(){
+          p2.contacts.splice(i,0,gone);save();renderContacts(p2);
+        });
       };
     });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-copy]"),function(b){
+      b.onclick=function(){
+        var p2=state.people.find(function(x){return x.id===currentId});
+        var c=p2.contacts[+b.getAttribute("data-copy")]; if(!c)return;
+        copyText(c.value);
+      };
+    });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-wa]"),function(b){
+      b.onclick=function(){
+        var p2=state.people.find(function(x){return x.id===currentId});
+        var c=p2.contacts[+b.getAttribute("data-wa")]; if(!c)return;
+        var ph=waPhone(c.value);
+        window.open(ph?("https://wa.me/"+ph+"?text="+encodeURIComponent(msgFor(p2))):("https://wa.me/?text="+encodeURIComponent(msgFor(p2))),"_blank");
+        toast("فاتح واتساب على "+firstWord(p2.name));
+      };
+    });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-edit]"),function(b){
+      b.onclick=function(){editContact(+b.getAttribute("data-edit"))};
+    });
   }
+  function editContact(i){
+    var p=state.people.find(function(x){return x.id===currentId}); if(!p)return;
+    var c=p.contacts[i]; if(!c)return;
+    var row=$("#pContacts").querySelector('[data-row="'+i+'"]'); if(!row)return;
+    row.classList.add("editing");
+    row.innerHTML='<div class="cadd" style="margin:0">'+
+      '<input type="text" class="eVal" value="'+esc(c.value)+'" placeholder="الرقم أو الحساب">'+
+      '<input type="text" class="eLbl" value="'+esc(c.label||"")+'" placeholder="نوعه" style="max-width:92px">'+
+      '</div><div class="cr-acts"><button class="mini" data-save="1">حفظ</button><button class="mini del" data-cancel="1">إلغاء</button></div>';
+    var vi=row.querySelector(".eVal"), li=row.querySelector(".eLbl");
+    row.querySelector("[data-cancel]").onclick=function(){renderContacts(p)};
+    row.querySelector("[data-save]").onclick=function(){
+      var v=vi.value.trim();
+      if(!v){vi.focus();return}
+      p.contacts[i]={label:li.value.trim()||"رقم",value:v};
+      save();renderContacts(p);toast("اتعدّل الرقم");
+    };
+    vi.focus();
+  }
+  function copyText(t){
+    var done=function(){toast("اتنسخ "+t)};
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(done,function(){legacyCopy(t,done)});
+    }else legacyCopy(t,done);
+  }
+  function legacyCopy(t,done){
+    try{
+      var ta=document.createElement("textarea");
+      ta.value=t;ta.setAttribute("readonly","");
+      ta.style.position="fixed";ta.style.opacity="0";
+      document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,t.length);
+      var ok=document.execCommand("copy");
+      document.body.removeChild(ta);
+      if(ok)done();else toast("مش عارف أنسخ هنا");
+    }catch(e){toast("مش عارف أنسخ هنا")}
+  }
+  function normalizeContact(v,l){return {label:(l||"").trim()||"رقم",value:(v||"").trim()}}
   $("#addContactBtn").onclick=function(){
     var v=$("#inContact").value.trim(); if(!v)return;
     var p=state.people.find(function(x){return x.id===currentId});
     p.contacts=p.contacts||[];
-    p.contacts.push({label:$("#inContactLbl").value.trim()||"رقم",value:v});
+    p.contacts.push(normalizeContact(v,$("#inContactLbl").value));
     save();renderContacts(p);$("#inContact").value="";$("#inContactLbl").value="";toast("اتضاف الرقم");
+  };
+
+  /* contacts while creating / editing a line */
+  var draftContacts=[];
+  function renderDraft(){
+    var box=$("#fContacts"); if(!box)return;
+    box.innerHTML = draftContacts.length ? draftContacts.map(function(c,i){
+      return '<div class="cr" data-drow="'+i+'">'+
+        '<div class="cr-top"><span class="cr-val">'+esc(c.value)+'</span><span class="cr-lbl">'+esc(c.label||"رقم")+'</span></div>'+
+        '<div class="cr-acts"><button class="mini del" data-ddel="'+i+'">حذف</button></div></div>';
+    }).join("") : '<div class="none">لسه مفيش أرقام — تقدر تسيبها فاضية.</div>';
+    Array.prototype.forEach.call(box.querySelectorAll("[data-ddel]"),function(b){
+      b.onclick=function(){
+        draftContacts.splice(+b.getAttribute("data-ddel"),1);
+        renderDraft();
+      };
+    });
+  }
+  function flushContactDraft(){
+    var v=$("#inContact2").value.trim();
+    if(v){draftContacts.push(normalizeContact(v,$("#inContactLbl2").value));$("#inContact2").value="";$("#inContactLbl2").value="";renderDraft()}
+  }
+  $("#addContactBtn2").onclick=function(){
+    var v=$("#inContact2").value.trim(); if(!v){$("#inContact2").focus();return}
+    draftContacts.push(normalizeContact(v,$("#inContactLbl2").value));
+    $("#inContact2").value="";$("#inContactLbl2").value="";
+    renderDraft();
+    toast("اتضاف "+(draftContacts[draftContacts.length-1].label));
+    $("#inContact2").focus();
   };
 
   function deleteEntry(eid){
