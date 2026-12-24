@@ -15,29 +15,56 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+(function(){
+  try{
+    var raw=localStorage.getItem("fawateeri.ledger.v3");
+    var t="auto";
+    if(raw){var st=JSON.parse(raw);if(st&&st.settings&&st.settings.theme)t=st.settings.theme}
+    var dark = t==="dark" || (t!=="light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    if(dark)document.documentElement.className="dark";
+    document.documentElement.setAttribute("data-theme",t);
+  }catch(e){}
+})();
+</script>
 <style>
 *,*::before,*::after{box-sizing:border-box}
 :root{
-  --paper:#f8f4ea; --paper2:#f2ecdd; --ink:#20201c; --ink2:#5c5442; --ink3:#8a8069;
+  --paper:#f8f4ea; --paper2:#f2ecdd; --ink:#20201c; --ink2:#5c5442; --ink3:#6f6650;
   --line:#b9ae95; --dot:#c3b9a2; --card:#fffdf7;
   --ok:#2f6b4f; --warn:#a8432c;
   --dock:rgba(248,244,234,.97); --toastbg:#20201c; --toastfg:#fdf9ee; --toastbtn:#e9c98b;
 }
-@media (prefers-color-scheme: dark){
-  :root{
-    --paper:#15140f; --paper2:#1d1b15; --ink:#ece5d5; --ink2:#bdb39c; --ink3:#8d8471;
-    --line:#4a4436; --dot:#3b362c; --card:#211f18;
-    --ok:#6fbf93; --warn:#e0927c;
-    --dock:rgba(21,20,15,.97); --toastbg:#2b2820; --toastfg:#ece5d5; --toastbtn:#d9b877;
-  }
-  .wa{background:rgba(111,191,147,.1);border-color:rgba(111,191,147,.38);color:#8fd3ac}
-  .banner{background:rgba(226,201,146,.12);border-color:rgba(226,201,146,.34);color:#d9c07a}
-  .pnote{background:rgba(111,191,147,.1);border-color:rgba(111,191,147,.32)}
-  .sheet-foot{border-top-color:rgba(74,68,54,.7)}
-  body{background-image:repeating-linear-gradient(to bottom,transparent 0 31px,rgba(255,250,235,.045) 31px 32px)}
-  .mark rect{fill:#ece5d5}
-  .mark path{stroke:#15140f}
+html.dark{
+  --paper:#15140f; --paper2:#1d1b15; --ink:#ece5d5; --ink2:#c8bfa8; --ink3:#a49a83;
+  --line:#7a7360; --dot:#6f6853; --card:#211f18;
+  --ok:#7fcea3; --warn:#eaa08b;
+  --dock:rgba(21,20,15,.97); --toastbg:#2b2820; --toastfg:#f2ece0; --toastbtn:#e6c78a;
 }
+html.dark .wa{background:rgba(127,206,163,.12);border-color:rgba(127,206,163,.42);color:#a5e0bd}
+html.dark .banner{background:rgba(230,205,150,.14);border-color:rgba(230,205,150,.38);color:#e7cf94}
+html.dark .pnote{background:rgba(127,206,163,.12);border-color:rgba(127,206,163,.34);color:#a5e0bd}
+html.dark .sheet-foot{border-top-color:rgba(90,83,67,.8)}
+html.dark body{background-image:repeating-linear-gradient(to bottom,transparent 0 31px,rgba(255,250,235,.075) 31px 32px)}
+html.dark .mark rect{fill:#ece5d5}
+html.dark .mark path{stroke:#15140f}
+html.dark .dirtag{color:#eaa08b;border-color:rgba(234,160,139,.55)}
+html.dark input::placeholder{color:#9a9078}
+html.dark .btn{color:#15140f}
+html.dark .btn.green{color:#15140f}
+html.dark .btn.ghost{background:transparent;color:var(--ink)}
+html.dark .btn.danger{color:var(--warn);box-shadow:inset 0 0 0 1px rgba(234,160,139,.45)}
+html.dark .sorts button.on{background:var(--ink);color:#15140f;border-color:var(--ink)}
+html.dark .act.primary{color:var(--ink)}
+html.dark input:disabled,html.dark input[disabled]{background:var(--paper2);color:var(--ink3);opacity:1;-webkit-text-fill-color:var(--ink3)}
+html.dark .btn[disabled]{opacity:.6}
+html.dark .paidtag{color:var(--ok);border-color:rgba(127,206,163,.5)}
+html.dark .stmtbtn{color:var(--ink2)}
+html.dark .waopt b{color:var(--ink)}
+html.dark .waopt span{color:var(--ink3)}
+html.dark .x{color:var(--ink2);border-color:var(--line)}
+html.dark .datebtn{color:var(--ink);border-color:var(--line)}
+html.dark .search input::placeholder{color:#9a9078}
 html{height:100%}
 body{min-height:100%}
 *{scrollbar-width:none;-ms-overflow-style:none}
@@ -135,7 +162,7 @@ input{outline:none}
 .field{margin-bottom:12px;position:relative}
 .datebtn{width:100%;height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;
   border:0;border-bottom:1px solid var(--line);background:transparent;padding:0 2px;border-radius:0;
-  font-family:"Cairo",sans-serif;font-size:16px;font-weight:600;color:#b3a992;text-align:start}
+  font-family:"Cairo",sans-serif;font-size:16px;font-weight:600;color:var(--ink3);text-align:start}
 .datebtn.has{color:var(--ink)}
 .datebtn:disabled{opacity:.4}
 .datebtn svg{width:17px;height:17px;flex:0 0 auto;color:var(--ink3)}
@@ -261,6 +288,7 @@ body.sheeted .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
 .dseg{flex:1;font-family:"Cairo",sans-serif;font-size:13px;font-weight:700;color:var(--ink2);padding:8px 6px;border-radius:8px}
 .dseg.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.07)}
 .sizebtn{font-family:"Cairo",sans-serif;font-size:13px;font-weight:700;color:var(--ink2);border:1px solid var(--line);border-radius:999px;padding:5px 10px;line-height:1;background:var(--card)}
+.sizebtn svg{width:15px;height:15px;display:block}
 .led .am{color:var(--ok)}
 .led.owe .am{color:var(--warn)}
 .pamt b{color:var(--ok)}
@@ -335,6 +363,9 @@ body.sheeted .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
       <span class="word">دفتر</span>
     </div>
     <button class="install" id="installBtn"><svg viewBox="0 0 24 24"><path d="M12 4v10.5"/><path d="m8.2 11.2 3.8 3.8 3.8-3.8"/><path d="M5 17.5v1.6h14v-1.6"/></svg><span>ثبّت التطبيق</span></button>
+    <button class="sizebtn" id="themeBtn" aria-label="الوضع الليلي">
+      <svg id="thIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 14.4A8.2 8.2 0 0 1 9.6 4a8.4 8.4 0 1 0 10.4 10.4z"/></svg>
+    </button>
     <button class="sizebtn" id="sizeBtn" aria-label="حجم الخط">Aa</button>
   </div>
 
@@ -537,17 +568,24 @@ body.sheeted .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
   <div class="sheet-body">
   <div class="sheet-head">
     <div>
-      <h3>حجم الخط</h3>
-      <p class="desc">كبّر الكلام لو مش واضح على الشاشة.</p>
+      <h3>الشكل والخط</h3>
+      <p class="desc">الوضع اللي يريحك، وحجم الكلام لو مش واضح.</p>
     </div>
     <button class="x" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
   </div>
+  <div class="sect-lbl" style="margin-top:4px">الوضع</div>
+  <div class="dirseg" id="themeSeg">
+    <button type="button" class="dseg" data-theme="auto">زي الموبايل</button>
+    <button type="button" class="dseg" data-theme="light">فاتح</button>
+    <button type="button" class="dseg" data-theme="dark">غامق</button>
+  </div>
+  <div class="sect-lbl">حجم الخط</div>
   <div class="dirseg" id="sizeSeg">
     <button type="button" class="dseg" data-size="1">عادي</button>
     <button type="button" class="dseg" data-size="1.12">كبير</button>
     <button type="button" class="dseg" data-size="1.25">أكبر</button>
   </div>
-  <p class="stmtnote">التطبيق بيمشي مع وضع الليل بتاع الموبايل لوحده، ولو الموبايل مشغّل الوضع الغامق الألوان بتتقلب لوحدها.</p>
+  <p class="stmtnote">لو خليته «زي الموبايل» الألوان بتمشي مع وضع الليل بتاع الجهاز لوحده، وتقدر تثبّت فاتح أو غامق زي ما تحب.</p>
   </div>
 </div>
 
@@ -646,6 +684,7 @@ body.sheeted .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
         if(!(r.settings.remindDays>0))r.settings.remindDays=3;
         if(!r.settings.per||typeof r.settings.per!=="object")r.settings.per={};
         if(!(r.settings.textScale>0))r.settings.textScale=1;
+        if(!r.settings.theme)r.settings.theme="auto";
         r.people.forEach(function(p){if(!Array.isArray(p.contacts))p.contacts=[]});
         hadLocal=true;
         return r;
@@ -798,6 +837,7 @@ body.sheeted .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
         if(sv.remindDays>0)state.settings.remindDays=Math.min(60,Math.max(1,Math.round(sv.remindDays)));
         if(sv.per&&typeof sv.per==="object")state.settings.per=sv.per;
         if(sv.textScale>0)state.settings.textScale=Math.min(1.5,Math.max(1,sv.textScale));
+        if(sv.theme==="light"||sv.theme==="dark"||sv.theme==="auto")state.settings.theme=sv.theme;
       }
       if(!people.length&&state.people.length&&state.origin!=="seed"){
         await syncAll();
@@ -1589,6 +1629,7 @@ body.sheeted .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
   };
 
   render();
+  applyTheme();
   applyTextScale();
   if(pendingReminders().length)setTimeout(openReminders,500);
   else setTimeout(restoreLast,420);
@@ -1869,6 +1910,43 @@ body.sheeted .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
       });
     },function(){toast("مش عارف أجهّز الملف")});
   };
+
+  /* ---- theme ---- */
+  function applyTheme(){
+    var t=state.settings.theme||"auto";
+    var dark = t==="dark" || (t!=="light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.className = dark ? "dark" : "";
+    document.documentElement.setAttribute("data-theme",t);
+    var m=document.querySelector('meta[name="theme-color"]');
+    if(m)m.setAttribute("content",dark?"#15140f":"#f8f4ea");
+    Array.prototype.forEach.call(document.querySelectorAll("#themeSeg .dseg"),function(b){
+      b.classList.toggle("on",b.getAttribute("data-theme")===t);
+    });
+    var ic=$("#thIcon");
+    if(ic)ic.innerHTML = dark
+      ? '<circle cx="12" cy="12" r="4.4"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12h2.4M19 12h2.4M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7"/>'
+      : '<path d="M20 14.4A8.2 8.2 0 0 1 9.6 4a8.4 8.4 0 1 0 10.4 10.4z"/>';
+  }
+  function setTheme(t){
+    state.settings.theme=t;
+    pushSettings();
+    applyTheme();
+  }
+  if($("#themeBtn"))$("#themeBtn").onclick=function(){
+    var dark=document.documentElement.classList.contains("dark");
+    setTheme(dark?"light":"dark");
+  };
+  Array.prototype.forEach.call(document.querySelectorAll("#themeSeg .dseg"),function(b){
+    b.onclick=function(){setTheme(b.getAttribute("data-theme"))};
+  });
+  if(window.matchMedia){
+    try{
+      var mq=window.matchMedia("(prefers-color-scheme: dark)");
+      var onScheme=function(){if((state.settings.theme||"auto")==="auto")applyTheme()};
+      if(mq.addEventListener)mq.addEventListener("change",onScheme);
+      else if(mq.addListener)mq.addListener(onScheme);
+    }catch(e){}
+  }
 
   /* ---- text size ---- */
   function applyTextScale(){
