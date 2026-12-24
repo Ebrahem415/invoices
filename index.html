@@ -142,15 +142,49 @@ input{outline:none}
 .hidden{display:none!important}
 
 
+/* search + sort tabs */
+.search{display:flex;align-items:center;gap:9px;margin:12px 0 0;padding:0 12px;height:44px;border:1px solid var(--line);border-radius:11px;background:var(--card)}
+.search svg{width:17px;height:17px;flex:0 0 auto;color:var(--ink3)}
+.search input{flex:1;min-width:0;border:0;background:none;font-family:"Cairo",sans-serif;font-size:14px;font-weight:600;color:var(--ink);height:100%}
+.search input::placeholder{color:var(--ink3);font-weight:500}
+.search input::-webkit-search-cancel-button{-webkit-appearance:none}
+.sorts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.sorts button{font-family:"Cairo",sans-serif;font-size:12px;font-weight:700;color:var(--ink2);padding:7px 11px;border-radius:8px;border:1px solid var(--line);background:transparent;transition:background .18s,color .18s}
+.sorts button.on{background:var(--ink);color:#fdf9ee;border-color:var(--ink)}
+
+/* reminder banner */
+.banner{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#fbf1d4;border:1px solid #e2c992;font-family:"Cairo",sans-serif;font-size:12.5px;font-weight:700;color:#7a5a12}
+.banner button{font-family:"Cairo",sans-serif;font-size:12px;font-weight:800;color:#7a5a12;text-decoration:underline;flex:0 0 auto}
+
+/* movement history rows */
+.ents{margin-top:2px}
+.ent{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px dotted var(--dot)}
+.ent .l{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ent .l b{font-family:"Amiri",serif;font-size:17px;font-weight:700}
+.ent .l .d{font-family:"Cairo",sans-serif;font-size:11.5px;color:var(--ink3);font-weight:600}
+.ent .undo{flex:0 0 auto;font-family:"Cairo",sans-serif;font-size:11.5px;font-weight:700;color:var(--ink2);border:1px solid var(--line);padding:6px 9px;border-radius:8px}
+.ent .undo:active{background:var(--paper2)}
+.settled-details{padding:2px 0 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.settled-details .ent{border-bottom:1px dotted var(--dot)}
+
+/* contacts */
+.contacts{margin-top:2px}
+.cr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dotted var(--dot);font-family:"Cairo",sans-serif;font-size:13px;font-weight:600}
+.cr .del{font-family:"Cairo",sans-serif;font-size:11.5px;font-weight:700;color:var(--ink3);margin-inline-start:8px}
+.cadd{display:flex;gap:6px;margin-top:10px}
+.cadd input{flex:1;min-width:0;height:38px;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:0 10px;font-family:"Cairo",sans-serif;font-size:13px}
+.cadd button{height:38px;padding:0 14px;border-radius:9px;border:1px solid var(--line);font-family:"Cairo",sans-serif;font-size:12.5px;font-weight:700;color:var(--ink2)}
+.cadd button:active{background:var(--paper2)}
+
 #printArea{display:none}
 #printArea .fit{font-family:"Amiri","Cairo",serif;color:#000;font-size:17px}
 #printArea .fit h1{font-size:1.6em;margin:0 0 .25em;line-height:1.2}
 #printArea .fit .meta{font-size:.74em;color:#333;margin:0 0 1em;font-family:"Cairo",sans-serif}
 #printArea .fit table{width:100%;border-collapse:collapse;font-size:1em;table-layout:fixed}
-#printArea .fit col.c1{width:20%}
-#printArea .fit col.c2{width:19%}
-#printArea .fit col.c3{width:39%}
-#printArea .fit col.c4{width:22%}
+#printArea .fit th:nth-child(1){width:18%}
+#printArea .fit th:nth-child(2){width:22%}
+#printArea .fit th:nth-child(3){width:40%}
+#printArea .fit th:nth-child(4){width:20%}
 #printArea .fit th{text-align:start;padding:.5em .3em;border-bottom:2px solid #000;font-size:.82em;font-family:"Cairo",sans-serif;font-weight:700}
 #printArea .fit td{padding:.55em .3em;border-bottom:.5px solid #bbb;vertical-align:top;line-height:1.45;word-wrap:break-word;overflow-wrap:anywhere}
 #printArea .fit td.num{font-variant-numeric:tabular-nums;text-align:start;font-weight:700;white-space:nowrap}
@@ -411,7 +445,8 @@ input{outline:none}
     var act=sortList(active().filter(function(p){return matchQ(p,q)}));
     var all=active(), st=settled();
     countUp(total());
-    $("#footTotal").textContent=fmt(total())+" ج.م";
+    var shown=act.reduce(function(s,p){return s+owedOf(p.id)},0);
+    $("#footTotal").textContent=fmt(q?shown:total())+" ج.م";
     $("#totalSub").textContent = all.length? ("على "+all.length+" أشخاص") : "مفيش حد عليه فلوس";
     $("#empty").classList.toggle("hidden", act.length>0);
     $("#settledBtn").textContent="المسدَّدين"+(st.length?(" ("+st.length+")"):"");
@@ -727,11 +762,11 @@ input{outline:none}
     var n=new Date(), dstr=n.getDate()+" "+MONTHS[n.getMonth()]+" "+n.getFullYear();
     var act=sortList(active());
     var h='<h1>دفتر الحسابات</h1><p class="meta">طُبع في '+dstr+' · إجمالي اللي عند الناس '+fmt(total())+' ج.م</p>';
-    h+='<table><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup><thead><tr><th>الاسم</th><th>مستحق من</th><th>الحركة (بالتواريخ)</th><th>المبلغ المتبقي</th></tr></thead><tbody>';
+    h+='<table><thead><tr><th>الاسم</th><th>مستحق من</th><th>الحركة (بالتواريخ)</th><th>المبلغ المتبقي</th></tr></thead><tbody>';
     if(act.length){
       act.forEach(function(p){
         var es=entriesOf(p.id);
-        var det=es.length?es.map(function(e){return (e.type==="payment"?"دفعة ":"مستحق ")+fmt(e.amount)+" ج.م في "+dFull(e.date)}).join("<br>"):"—";
+        var det=es.length?es.map(function(e){return (e.type==="payment"?"دفعة ":"مستحق ")+fmt(e.amount)+" · "+dFull(e.date)}).join("<br>"):"—";
         h+='<tr><td>'+esc(p.name)+'</td><td>'+esc(dueDate(p)?dFull(dueDate(p)):"—")+'</td><td class="det">'+det+'</td><td class="num">'+fmt(owedOf(p.id))+' ج.م</td></tr>';
       });
       h+='<tr class="tot"><td colspan="3">الإجمالي</td><td class="num">'+fmt(total())+' ج.م</td></tr></tbody>';
@@ -746,7 +781,7 @@ input{outline:none}
     area.setAttribute("style","display:block;position:absolute;left:-9999px;top:0;width:688px");
     var box=area.querySelector(".fit");
     if(box){
-      var lo=11, hi=30, best=11, PAGE=975;
+      var lo=11, hi=44, best=11, PAGE=1005;
       for(var i=0;i<12;i++){
         var mid=(lo+hi)/2;
         box.style.fontSize=mid+"px";
@@ -758,8 +793,13 @@ input{outline:none}
   }
   $("#printBtn").onclick=function(){
     $("#printArea").innerHTML=printHTML();
-    fitPrint();
-    setTimeout(function(){window.print()},140);
+    setTimeout(function(){
+      fitPrint();
+      setTimeout(function(){
+        fitPrint();
+        setTimeout(function(){window.print()},130);
+      },280);
+    },80);
   };
 
   render();
