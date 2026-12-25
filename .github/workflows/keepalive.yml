@@ -1,0 +1,52 @@
+name: supabase keep-alive
+
+# The free Supabase project pauses after 7 days without database activity.
+# This runs once a day and reads one row from public.keepalive, which is a
+# real query against the database. It also commits a timestamp once a week,
+# because GitHub disables scheduled workflows after 60 days without any
+# repository activity.
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: https://tagvcnfbjbcamjlipknf.supabase.co
+      SUPABASE_PUBLISHABLE_KEY: sb_publishable_iTj8LNHqg42AuuqfDS6obQ_ogiXJA85
+    steps:
+      - name: Read one row from the database
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o /tmp/ping.out -w '%{http_code}' \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            "$SUPABASE_URL/rest/v1/keepalive?select=id&limit=1")
+          echo "HTTP $code"
+          cat /tmp/ping.out
+          echo
+          test "$code" = "200"
+          grep -q '"id"' /tmp/ping.out
+
+      - uses: actions/checkout@v4
+
+      - name: Touch the weekly timestamp
+        run: |
+          set -euo pipefail
+          if [ "$(date -u +%u)" != "1" ]; then
+            echo "not Monday, nothing to commit"
+            exit 0
+          fi
+          mkdir -p .keepalive
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > .keepalive/last-ping.txt
+          git config user.name "keepalive"
+          git config user.email "keepalive@users.noreply.github.com"
+          git add .keepalive/last-ping.txt
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "keepalive: $(date -u +%Y-%m-%d)"
+          git push
